@@ -1,0 +1,25 @@
+[[Category:Csharp|C#71]]
+== Features in C# 7.1 ==
+Mit C# 7.1 wird ein Konfigurationselement zum Auswählen der Sprachversion, drei neue Sprachfeatures und neues Compilerverhalten hinzugefügt.
+
+=== Auswahl der Sprachversion ===
+Die Sprachversion in nun der CSPROJ-Datei festgelegt werden. Füge ein Element wie das Folgende ein:
+  <PropertyGroup>
+     <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+Die aktuell gültigen Werte kann man der folgenden Seite entnehmen: [https://docs.microsoft.com/de-de/dotnet/csharp/language-reference/configure-language-version#edit-the-csproj-file Werte für LangVersion]
+
+Über Visual Studio geht das natürlich einfacher:
+[[Datei:2019-05-03_09h39_15.png|none|thumb|250px|Versionsauswahl in VS 2017]]
+
+=== Async Main ===
+=== Literale Standardausdrücke (literal expressions) ===
+=== Abgeleitete Tupelelementnamen (inferred tuple element names) ===
+
+=== Musterabgleich für generische Typparameter (pattern matching on generic type parameters) ===
+=== Generierung der Referenzassembly ===
+
+== Links ==
+
+* [https://docs.microsoft.com/de-de/dotnet/csharp/whats-new/csharp-7-1 Dokumentation bei Microsoft (C# 7.1)]
