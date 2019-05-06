@@ -1,0 +1,545 @@
+[[Category:Csharp|C#70]]
+
+Die Änderungen in C# 7 sind mittlerweile umfangreicher als in [[C# 6|C# 6]], da man hier in mehreren Stufen weitere Features nachgereicht hat. Das bedeutet schnellere Releaserhythmen für die Sprache. Man kann so die neuen Features früher benutzen, im Idealfall sobald ein neues Feature bereit ist. Bislang wurden 4 Releases gemacht. Man muss die Sprachversion des Compilers konfigurieren und die [[C# 7.1#Auswahl_der_Sprachversion|Version auswählen]], um die neuesten Features in einer Punktversion zu verwenden.
+
+[[Image:Select_cs_version.png|thumb|500px|Hinweis zur Sprachversion]]
+
+== Features in C# 7.0 ==
+
+=== out Parameter (inline out parameters) ===
+
+Die Verwendung von out Parametern war bisher so, dass Variablen deklariert werden mussten, bevor sie im Methodenaufruf verwendet wurden:
+
+<source lang="csharp">
+// Let's assume we want to call the following method
+private bool TryGetName(out string name)
+{
+    try
+    {
+        // [...]
+        name = "James Tiberius Kirk";
+        return true;
+    }
+    catch 
+    {
+        name = string.Empty;
+        return false;
+    }
+}
+
+private void OutExample()
+{
+    string name;
+    if (GetName(out name)) Console.WriteLine(name);
+}
+</source>
+
+Die Änderung bewirkt nun, dass die Variablendeklaration direkt beim Methodenaufruf geschehen darf:
+
+<source lang="csharp">
+private void OutExample()
+{
+    if (GetName(out string name)) Console.WriteLine(name);
+}
+</source>
+
+Die Verwendung von 'var' ist ebenfalls erlaubt.
+
+=== Tupel ===
+
+Tupel sind einfache Datenstrukturen, die mehrere Felder zur Darstellung der Datenmember enthalten. Die Felder werden nicht überprüft, und Sie können keine eigenen Methoden definieren. Tupel waren schon vor C# 7.0 verfügbar, sie waren jedoch ineffizient und hatten keine Sprachunterstützung. Das brachte mit sich, dass auf Tupelelemente nur als Item1, Item2 usw. verwiesen werden konnte. Mit C# 7.0 wird Sprachunterstützung für Tupel eingeführt, wodurch semantische Namen für die Felder eines Tupels mit Einsatz neuer, effizienterer Tupeltypen möglich werden.
+
+Man kann ein Tupel erstellen, indem jedem Element ein Wert zugewiesen und ihnen optional auch semantische Namen gegeben werden:
+
+<source lang="csharp">
+(string Alpha, string Beta) namedLetters = ("a", "b"); 
+Console.WriteLine($"{namedLetters.Alpha}, {namedLetters.Beta}");
+
+// alternatively
+var alphabetStart = (Alpha: "a", Beta: "b"); 
+Console.WriteLine($"{alphabetStart.Alpha}, {alphabetStart.Beta}");
+</source>
+
+Ein bisheriges Tupel ist ein Referenztyp (Klasse). Die neue Tupelsyntax generiert einen Wertetypen. So wird kein neues Objekt im Speicher erzeugt.
+<source lang="csharp">
+private (string, int) GetPerson() => ("John", 24);
+</source>
+Man kann ebenfalls eine Methode deklarieren, welche benannte Elemente zurückliefert.
+
+<source lang="csharp">
+private (string name, int age) GetPerson() => ("John", 24);
+</source>
+
+Achtung:
+ Die neuen Tupeleigenschaften benötigen die ValueTuple-Typen. Das NuGet-Paket System.ValueTuple wird gegebenenfalls benötigt, um es auf Plattformen zu verwenden, die keine Typen enthalten.
+
+[https://docs.microsoft.com/de-de/dotnet/csharp/tuples Mehr]
+
+=== Dekonstruktion (deconstruction) ===
+
+Das Feature ist sehr umfangreich, weshalb man zusätzliche [https://docs.microsoft.com/de-de/dotnet/csharp/deconstruct Details bei Microsoft] lesen kann.
+
+==== Tupeldekonstruktion ====
+Die Dekonstruktion bietet sich an, z.B. Tupel effizient zu verarbeiten. Die Syntax erlaubt das Zerteilen des Tupels in separate Variablen:
+
+<source lang="csharp">
+// Instead of assigning tuple and then use its variables:
+var personTuple = GetPerson();
+Console.WriteLine($"{personTuple.name} is {personTuple.age}");
+</source>
+
+<source lang="csharp">
+// It's fine to assign tuple's values directly - deconstruction
+(string name, int age) = GetPerson();
+Console.WriteLine($"{name} is {age}");
+</source>
+
+Die Verwendung von var ist möglich:
+
+<source lang="csharp">
+(var name1, var age1) = GetPerson();
+Console.WriteLine($"{name1} is {age1}");
+
+var (name2, age2) = GetPerson();
+Console.WriteLine($"{name2} is {age2}");
+</source>
+
+Oder man dekonstruiert in bereits bestehende Variablen:
+
+<source lang="csharp">
+string name3;
+int age3
+(name3, age3) = GetPerson();
+</source>
+
+==== Typendekonstruktion ====
+
+Man kann eine Dekonstruktion für alle Typen in .NET bereitstellen. Man schreibt dazu eine Deconstruct-Methode als Member der Klasse. Diese Deconstruct-Methode bietet eine Reihe von out-Argumenten für jede der Eigenschaften, die extrahiert werden sollen. Es sind mehrere Überladungen der Methode in einer Klasse erlaubt.
+
+<source lang="csharp">
+class Person
+{
+    public string Name { get; set; }
+    public string Age { get; set; }
+
+    public void Deconstruct(out string name, out string age)
+    {
+        name = Name;
+        age = Age;
+    }
+}
+
+// somewhere else
+var person = new Person { Name = "James Bond", Age = 47 };
+var (name, age) = person;
+Console.WriteLine($"{name} is {age}");
+</source>
+
+Total abgefahren wird es, wenn man die Dekonstruktion als Erweiterungsmethode bereitsstellt:
+
+<source lang="csharp">
+public class Car
+{
+    public string Model { get; set; }
+    public string Owner { get; set; }
+}
+
+public static class CarExtensions
+{
+    public static void Deconstruct(this Car car, out string model, out string owner)
+    {
+        model = car.Model;
+        owner = car.Owner;
+    }
+}
+
+// somewhere else
+var (model, owner) => new Car { Model = "Tesla", Owner = "Elon" };
+Console.WriteLine($"{model} belongs to {owner}");
+</source>
+
+==== Dekonstruktion mit Ausschüssen ====
+Bei der Dekonstruktion kann ebenfalls mit Aussschüssen gearbeitet werden, wenn einzelne Element nicht von Interesse sind. Ein Ausschuss wird in einer Zuweisung durch einen Unterstrich („_“) angegeben.
+
+<source lang="csharp">
+var (model, _) => new Car { Model = "Tesla", Owner = "Elon" };
+Console.WriteLine($"{model} makes great cars");
+</source>
+
+=== Ausschuss (discards) ===
+
+Das Ignorieren des Rückgabewertes einer Methode ist bereits seit Ewigkeiten möglich. Zum Ignorieren eines out Parameters hingegen, musste bisher trotzdem eine Variable angelegt werden. Dies kann nun entfallen.
+
+<source lang="csharp">
+// Let's assume the following method
+private bool TrySomething(out string name, out string rank)
+{
+    try
+    {
+        // [...]
+        name = "James Tiberius Kirk";
+        rank = "Captain";
+        return true;
+    }
+    catch 
+    {
+        name = string.Empty;
+        rank = string.Empty;
+        return false;
+    }
+}
+</source>
+
+Um nur einen der beiden out Argumente zu erhalten, kann der andere beim Aufruf als Ausschuss deklariert werden:
+
+<source lang="csharp">
+// ignore return value, ignore rank out parameter
+TrySomething(out string name, out _);
+</source>
+
+* Es können mehrere out Parameter gleichzeitig ignoriert werden.
+* Ausschüsse können zusammen mit der Dekonstruktion verwendet werden (siehe oben)
+* Ausschüssen können beim Musterabgleich verwendet werden (siehe unten)
+
+[https://docs.microsoft.com/de-de/dotnet/csharp/discards Mehr]
+
+=== Musterabgleich (pattern matching) ===
+
+Die Verwendung des Typenmusterabgleichs erzeugt einen kompakteren, lesbaren Code, da z.B. nicht mehr geprüft werden muss, ob das Ergebnis einer Umwandlung null ist. 
+Mustervergleiche werden unterstützt durch is-Ausdrücke und switch-Ausdrücke. 
+
+[https://docs.microsoft.com/de-de/dotnet/csharp/pattern-matching Details]
+
+==== constant pattern ====
+
+In diesem einfachen Fall wird ein Objekt einfach geprüft, ob es einem kontanten Wert entspricht. 
+
+<source lang="csharp">
+object obj = 24; 
+if (obj is 24) Console.WriteLine("Object is 24");
+if (obj is "someValue") Console.WriteLine("Object is someValue");
+</source>
+
+Das funktioniert auch mit "case"-Blöcken einer Switch-Anweisung:
+
+<source lang="csharp">
+object obj = "someValue"; 
+switch (obj) 
+{ 
+    case 24: 
+        Console.WriteLine("Object is 24");
+        break;
+    case "someValue":
+        Console.WriteLine("Object is someValue");
+        break;
+}
+</source>
+
+==== null pattern ====
+
+Ist nicht so überwältigend, funktioniert aber nun:
+
+<source lang="csharp">
+object obj = null;
+if (obj is null) Console.WriteLine("obj is null");
+</source>
+
+==== is type pattern ====
+
+Anstelle ein Objekt mit "as" sicher umzuwandeln und das Ergebnis auf Null zu prüfen, um das umgewandelte Objekt nutzen zu können bietet sich diese Variante an. 
+
+<source lang="csharp">
+public class Employee : IComparable
+{
+    public String Name { get; set; }
+    public int Id { get; set; }
+
+    public int CompareTo(Object o)
+    {
+        // apply pattern matching to provided object
+        if (o is Employee e)
+        {
+            return Name.CompareTo(e.Name);
+        }
+        throw new ArgumentException("o is not an Employee object.");
+    }
+}
+</source>
+
+==== switch pattern matching ====
+
+Der maßgebliche Typ eines switch-Ausdrucks ist nicht mehr beschränkt auf ganzzahlige Typen, Enum-Typen, string oder einen Nullable-Typ, der einem dieser Typen entspricht. Es kann jeder Typ verwendet werden. Bedingungen für eine Variable können weiter getestet werden, wenn man eine when-Klausel hinzufügt. Die Verwendung von when erlaubt auch Muster des Typs "var". Die Reihenfolge der case-Bezeichnungen ist hierbei ab sofort entscheidend. Die erste Verzweigung, für die eine Musterübereinstimmung gefunden wird, wird ausgeführt. Die Ausnahme spielt der Default-Block, welcher stets zuletzt ausgewertet wird.
+
+<source lang="csharp">
+public static int SumPositiveNumbers(IEnumerable<object> sequence)
+{
+    int sum = 0;
+    foreach (var i in sequence)
+    {
+        switch (i)
+        {
+            case 0:                                      //constant pattern
+                break;
+            case IEnumerable<int> childSequence:         // type pattern
+            {
+                foreach(var item in childSequence)
+                {
+                    sum += (item > 0) ? item : 0;
+                }
+                break;
+            }
+            case int n when n > 0:                       // when clause
+                sum += n;
+                break;
+            case double d when d > 0:                    // yet another type
+                sum += (int)Math.Trunc(d);
+                break;
+            case null:                                   // null pattern
+                throw new NullReferenceException("Null found in sequence");
+            default:                                     // already known 
+                throw new InvalidOperationException("Unrecognized type");
+        }
+    }
+
+    return sum;
+}
+</source>
+
+Das Schlüsselwort when ermöglich wieder Seiteneffekte - ähnlich zu der Verwendung in Catch-Blöcken:
+
+<source lang="csharp">
+switch (obj)
+{
+    case int i when LogAndExitClause("Just log that there was int: " + i):
+        Console.WriteLine("This will never be printed");
+        break;
+    case string s when LogAndEnterClause("Need to handle string"):
+        Console.WriteLine("Do something with string: " + s);
+        break;
+}
+</source>
+
+==== var pattern ====
+
+Eine gute Verwendung für dieses Muster zu finden, ist schwer und selbst dann lässt sich darüber streiten. Möglich ist z.B., wenn der Rückgabewert einer Methode innerhalb einer Zeile gegen mehrere Bedingungen geprüft werden soll. Vermutlich kommt das mehr zum Tragen, wenn man das im Kontext von Lambda-Ausdrücken betrachtet.
+
+<source lang="csharp">
+var selectedCustomers = customers.Where(c => c.CalculateBonus() is var bonus && bonus > 50 && bonus < 70);
+Console.WriteLine("Premium customers: " + selectedCustomers.Count());
+</source>
+
+=== ref-Variablen und Rückgabetypen ===
+
+C# erlaubte bisher nur die Übergabe von Referenzen auf Objekttypen, aber eine Methode konnte keine Referenz auf einen Wertetypen erhalten oder zurückgeben. Das wurde in C# 7.0 geändert.
+Das kann durchaus nützlich bei der Verwaltung von großen Datenstrukturen sein. 
+
+==== Übergabe als Referenz ====
+
+<source lang="csharp">
+void TheAnswer(ref int refArgument)
+{
+    refArgument = 42;
+}
+
+[...]
+int number = 1;
+TheAnswer(ref number);     // passed by reference not value
+Console.WriteLine(number); // Output: 42
+</source>
+* Ein Argument, das an einen ref- oder in-Parameter übergeben wird, muss vor der Übergabe initialisiert werden. Dies unterscheidet sich von den out-Parametern, deren Argumente nicht explizit initialisiert werden müssen, bevor sie übergeben werden. 
+* Member einer Klasse können <u>keine</u> Signaturen haben, die sich nur durch ref, in oder out voneinander unterscheiden.
+* Allerdings können Methoden überladen werden, wenn eine Methode einen ref-, in- oder out-Parameter hat und die andere über einen Werteparameter verfügt.
+* Eigenschaften sind keine Variablen. Sie können nicht an ref-Parameter übergeben werden.
+
+==== Rückgaben per Referenz ====
+Ein Verweisrückgabewert wird definiert durch Verwenden des ref-Schlüsselworts in der Methodensignatur und zwischen dem return-Schlüsselwort und der Variable, die in einer return-Anweisung in der Methode zurückgegeben wird.
+
+<source lang="csharp">
+public struct BigStruct
+{
+    public int Value1, Value2, Value3;
+    public double Double1, Double2;
+    public long LongValue;
+    public string Text;
+}
+
+// return first item reference
+public ref BigStruct RefFirst(BigStruct[] array)
+{
+    return ref array[0];
+}
+</source>
+
+* Zum Ändern des Zustands des Objekts durch den Aufrufer muss der Verweisrückgabewert in einer Variable gespeichert werden, die explizit als lokale ref-Variable definiert ist. (siehe unten)
+* Die aufgerufene Methode kann den Rückgabewert auch als ref readonly deklarieren, um den Wert als Verweis zurückzugeben, und durchsetzen, dass der aufrufende Code den zurückgegebenen Wert nicht ändern kann. (C# 7.2)
+* Die aufrufende Methode kann das Kopieren des zurückgegebenen Werts vermeiden, indem sie den Wert in einer lokalen schreibgeschützten ref-Variablen speichert. (C# 7.2, siehe unten)
+* <u>Nicht</u> per Referenz zurückzugeben: Konstanten, Literale, lokale Variablen, Null
+* Nicht unterstützt in Async Methoden.
+
+==== Lokale ref-Variablen ====
+
+Eine lokale ref-Variable wird mithilfe des ref-Schlüsselworts vor der Variablendeklaration sowie unmittelbar vor dem Aufruf der Methode definiert, die den Wert als Verweis zurückgibt.
+
+<source lang="csharp">
+var collection = new[]
+{
+    new BigStruct { Text = "Original value" }
+};
+
+// local ref variable
+ref BigStruct first = ref RefFirst(collection);
+
+// modify and output
+first.Text = "Changed value";
+Console.WriteLine(collection[0].Text);  // Output: Changed value
+</source>
+
+Vorgriff: Mit C# 7.2 werden lokale ref Variablen ermöglicht, welche schreibgeschützt sein können. ([[Csharp7.2#Lokale_schreibgesch.C3.BCtzte_ref-Variable_.28ref_readonly.29|siehe hier]])
+
+[https://docs.microsoft.com/de-de/dotnet/csharp/language-reference/keywords/ref Details]
+
+=== Lokale Funktionen ===
+
+In manchen Situationen benötigt man eine kleine Hilfsmethode, wusste aber keine wirklich gute Stelle dafür. Die Ablage erfolgt dann beispielsweise als private Methode, obwohl der Rest der Klasse keinen Zugriff benötigt.
+Mit C# 7 kann man eine lokale Funktion innerhalb einer Methode einbetten. Die lokale Funktion wird lediglich in dieser Methode sichtbar und nutzbar sein.
+
+<source lang="csharp">
+private void ClassMethod()
+{
+    Print("Starting long running operation");
+    // Do some work
+    Print("Operation finished");
+    
+    // this method is only locally
+    void Print(string message)
+    {
+        var timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        Console.WriteLine($"[{timestamp}] >>> {message}");
+    }
+}
+</source>
+
+Innerhalb einer lokalen Funktion sind die Argumente, lokalen Variablen (und andere lokale Funktionen) der einbettenden Methode verfügbar. Die Reihenfolge und Stelle der Definition der Funktionen spielt keine Rolle. Lokale Variablen können nur verwendet werden, wenn sie vor der verwendenden lokalen Funktion deklariert werden. (<u>Es ist üblich, lokale Funktionen am Ende der übergeordneten Methode hinter allen Rückgabeanweisungen zu deklarieren.</u>)
+
+<source lang="csharp">
+
+private void MethodTwo(string name, int value)
+{
+    int newValue = value + 100;
+    PrintValues();
+
+    void PrintName() => Console.WriteLine($"Name: {name}");
+    
+    void PrintValues()
+    {
+        PrintName();
+        Console.WriteLine($"Old value: {value}");
+        Console.WriteLine($"New value: {newValue}");
+    }
+}
+</source>
+
+==== Lokale Funktionen vs. Lambdaausdrücken ====
+
+Dieser Vergleich liegt nahe. Mit beiden Konstrukten lassen sich ähnliche Aufgaben lösen. 
+* Lokale Funktionen haben Namen. Lamdaausdrücke sind <u>anonyme</u> Methoden, die Variablen zugewiesen werden, die Func- und Action-Typen sind. 
+* Auf eine Deklaration einer lokalen Funktion kann von jeder Stelle im Code aus, die sich innerhalb des Bereichs befindet, verwiesen werden. Ein Lambdaausdruck muss einer Delegatvariablen zugewiesen werden, bevor darauf zugegriffen werden kann. 
+* Die Verwendung von lokalen Variablen mit Lambdas erfordert ein Closure. Dies bedeutet einen Kopiervorgang und damit zusätzliche Speicherbelegung (bedenke große Datenstrukturen). Bei einer Funktion können die Daten per Referenz übergeben werden.
+* Lambdas werden in Delegaten konvertiert. Eine lokale Funktion wird nicht in einen Delegat-Objekt gewandelt.
+* Eine weiterer Vorteil, besteht darin, dass lokale Funktionen mithilfe der yield return-Syntax als Iteratoren implementiert werden können, um eine Sequenz von Werten zu erzeugen. Die yield return-Anweisung ist in Lambdaausdrücken unzulässig.
+[https://docs.microsoft.com/de-de/dotnet/csharp/local-functions-vs-lambdas Detaillierter Vergleich]
+
+=== Mehr Ausdruckskörpermember (expression-bodies members) ===
+
+In [[C# 6#Expression-bodied_members|C# 6]] wurden Ausdruckskörper für Methoden und schreibgeschützte Eigenschaften eingeführt. Mit C# 7.0 werden die zulässigen Member erweitert, die als Ausdrücke implementiert werden können. In C# 7.0 können Konstruktoren, Finalizersowie get- und set-Zugriffsmethoden für Eigenschaften und Indexer implementiert werden.
+
+<source lang="csharp">
+// Expression-bodied constructor
+public ExpressionMembersExample(string label) => this.Label = label;
+
+// Expression-bodied finalizer
+~ExpressionMembersExample() => Console.Error.WriteLine("Finalized!");
+
+private string label;
+
+// Expression-bodied get / set accessors.
+public string Label
+{
+    get => label;
+    set => this.label = value ?? "Default label";
+}
+</source>
+
+=== Throw-Ausdrücke ===
+
+Da throw eine Anweisung und kein Ausdruck ist, gab es C#-Konstrukte, in denen diese Anweisung nicht verwendet werden konnte. Darunter waren bedingte Ausdrücke (?:), NULL-Sammelausdrücke (??) und einige Lambdaausdrücke. 
+Sollte Entsprechendes getan werden, musste eine Methode implementiert werden, welche die Exception wirft. Das Hinzufügen der weiteren Ausdruckskörpermember (siehe oben) macht es sinnvoll, ein throw direkt an diesen Stellen nutzen zu können. Damit dies passieren kann, führt C# 7.0 Throw-Ausdrücke ein.
+
+<source lang="csharp">
+
+
+private object First(object[] array) => array != null ? array[0] : throw new ArgumentNullException(nameof(array));
+
+</source>
+
+=== Generalisierte asynchrone Rückgabetypen ===
+
+Das Zurückgeben eines Task-Objekts von asynchronen Methoden kann Leistungsengpässe in bestimmten Pfaden verursachen. Task ist ein Verweistyp, seine Verwendung bedeutet also das Zuordnen eines Objekts. In Fällen, in denen eine mit dem async-Modifizierer deklarierte Methode ein zwischengespeichertes Ergebnis zurückgibt oder synchron abschließt, können die zusätzlichen Zuordnungen viel Zeit bei der Ausführung kritischer Codeabschnitte kosten.
+
+==== ValueTask ====
+
+Durch die neue Sprachfunktion sind die Rückgabetypen asynchroner Methoden nicht auf Task, Task<T> und void beschränkt. Der zurückgegebene Typ muss noch immer das asynchrone Muster erfüllen, d.h. dass eine GetAwaiter-Methode verfügbar sein muss. Als konkretes Beispiel wurde der ValueTask-Typ zu .NET Framework hinzugefügt ([https://www.nuget.org/packages/System.Threading.Tasks.Extensions/ über NuGet]), um diese neue Sprachfunktion zu nutzen:
+
+<source lang="csharp">using System.Threading.Tasks;
+
+public async ValueTask<int> Func()
+{
+    await Task.Delay(100);
+    return 5;
+}</source>
+
+Der Hauptunterschied zwischen Task und ValueTask ist, dass Task ein Referenztyp ist und eine Speicherallokation (heap) benötigt. Der ValueTask ist ein Wertetyp und wird als Wert zurückgegeben. Wenn eine Methode vordefinierte oder gecachte Werte liefert, kann die Verwendung von ValueTask die Anzahl der Allokationen signifikant reduzieren und so einen Performanzvorteil bedeuten.
+
+==== Eigene Task-Typen ====
+
+Dies wird ebenfalls ermöglicht, wenngleich es nicht einfach ist, dies richtig zu tun und vermutlich auch nicht oft der Fall sein sollte.
+
+[https://github.com/dotnet/roslyn/blob/master/docs/features/task-types.md Anleitung]
+
+=== Verbesserung der numerischen literalen Syntax ===
+
+Hauptsächlich zur zur besseren Code-Lesbarkeit wurden folgende Erweiterungen bei der Definition von Literalen eingeführt. 
+
+==== Zeichentrenner (digit seperator) ====
+
+Beispielsweise zur besseren Lesbarkeit von großen Zahlen lässt sich ein Trennzeichen der Tausender-Stellen einfügen. Verwendet wird ein Unterstrich <u>zwischen</u> zwei Ziffern. Eine Verwendung an der ersten und letzten Stelle ist für diesen Zweck nicht gestattet, da ein Unterstrich auch einen gültigen Variablenbezeichner darstellt.
+
+<source lang="csharp">
+// thousands separator
+public const long BillionsAndBillions = 100_000_000_000;
+
+// use for decimal places
+public const double AvogadroConstant = 6.022_140_857_747_474e23; 
+public const decimal GoldenRatio = 1.618_033_988_749_894_848_204_586_834_365_638_117_720_309_179M;
+</source>
+
+==== Binärliterale (binary literals) ====
+
+Das 0b am Anfang einer Konstante gibt ab sofort an, dass die Zahl als binäre Zahl geschrieben wird. Binäre Zahlen können lang werden. Daher kann die Einführung des Unterstrich als Zifferntrennzeichen die Bitmuster übersichtlicher machen.
+
+<source lang="csharp">
+var asHexMask = 0xBAD_C0FFEE;
+var asBinMask = 0b1011_1010_1101___1100_0000_1111_1111_1110_1110;    // somehow readable
+var sameAsWTF = 0b101110101101110000001111111111101110;              // you are kidding
+</source>
+
+== Features in Punktversionen C# 7.x ==
+
+* [[C# 7.1]]
+* [[C# 7.2]]
+* [[C# 7.3]]
+
+== Links ==
+
+* [https://docs.microsoft.com/de-de/dotnet/csharp/whats-new/csharp-7 Dokumentation bei Microsoft (C# 7.0)]
+* [https://csharp.today/all-c-7-0-features/ Quelle mit Beispielen C# 7.0]
