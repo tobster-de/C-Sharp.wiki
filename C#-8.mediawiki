@@ -1,0 +1,34 @@
+[[Category:Csharp|C#80]]
+Einige der vorgestellten Features werden nicht in .NET Framework 4.8 enthalten sein. Diese Sprachfeatures werden nur von den Derivaten umgesetzt, welche den .NET Standard 2.1 implementieren. In diesem Fall ist das jeweilige Feature dann Bestandteil von .NET Core 3.0, Xamarin und Mono.
+
+== Features in C# 8 (.NET Framework) ==
+
+=== Erweiterungen beim Musterabgleich (pattern matching enhancements) ===
+=== Using Deklarationen (using declarations) ===
+=== Verwerfbare Referenzstrukturen (disposable ref structs) ===
+=== Statische lokale Funktionen (static local functions) ===
+=== Nullwerte zulassende Verweistypen (nullable reference types) ===
+
+== Weitere Features in C# 8 ==
+
+
+=== Asynchrone Streams (asynchronous streams) ===
+
+
+[https://github.com/dotnet/csharplang/blob/master/proposals/csharp-8.0/async-streams.md Proposal]
+
+=== Indizes und Bereiche (indices and ranges) - .. ^ ===
+
+[https://github.com/dotnet/csharplang/blob/master/proposals/index-range-changes.md Proposal] ==> .NET Standard 2.1 ([https://docs.microsoft.com/de-de/dotnet/api/system.index?view=netstandard-2.1 Index], [https://docs.microsoft.com/de-de/dotnet/api/system.range?view=netstandard-2.1 Range])
+
+=== Default implementations of interface members ===
+
+see [https://en.wikipedia.org/wiki/Trait_(computer_programming) Trait]
+
+[https://github.com/dotnet/csharplang/blob/master/proposals/default-interface-methods.md Proposal]
+
+== Links ==
+* [https://docs.microsoft.com/de-de/dotnet/csharp/whats-new/csharp-8 Dokumentation bei Microsoft (C# 8)]
+* [https://devblogs.microsoft.com/dotnet/building-c-8-0 Geplanter Umfang]
+* [https://visualstudio.microsoft.com/downloads Visual Studio Downloads]
+* [https://dotnet.microsoft.com/download .NET Downloads]
