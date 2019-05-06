@@ -1,0 +1,381 @@
+[[Category:Csharp|C#60]]
+
+== Features in C# 6 ==
+
+=== nameof ===
+
+Die Verwendung von nameof verhindert, dass eine Zeichenkette, welche stattdessen bisher verwendet wurde, bei einer Umbenennung des entsprechenden Code-Elements vom aktuellen Bezeichner abweicht und so eine Fehlinformation darstellt oder ein Fehlverhalten verursacht. Diese Stellen werden bei einer automatischen Überarbeitung nun korrekt mit überarbeitet.
+
+<source lang="csharp">
+public string Property
+{
+    get { return _backingField; }
+    set 
+    {
+        _backingField = value;
+        OnPropertyChanged(nameof(Property));  // just an example: better use [CallerMemberName]
+    }
+}
+
+void MethodWithParameter(string param)
+{
+    if (param1 == null)
+    {
+        throw new ArgumentNullException(nameof(param)); // Name of variable
+    }
+
+    // [...]
+}
+</source>
+
+=== String-Interpolation $"" ===
+
+Man konnte bisher die Methode string.Format() zum Konstruieren von Zeichenketten verwenden. In einer Recom-Bibliothek existiert auch eine praktische Erweiterungsmethode string.With().
+Das Problem mit string.Format ist die Verwendung von nummerierten Platzhaltern und die Zuordnung der konkreten Parameter.
+
+<source lang="csharp">
+string msg = string.Format("{0} {1} is {2} year{{s}} old", firstName, lastName, age);
+</source>
+
+String-Interpolation vereinfacht die Lesbarkeit einer Zeichenketten-Konstruktion. Ausdrücke können direkt in das Literal eingetragen werden. 
+Begonnen wird die interpolierte Zeichenkette mit einem $. Formatausdrücke können direkt mit angegeben werden.
+Erlaubt sind neben einfachen Variablen auch komplexere Ausdrücke. Beachte aber, dass komplexe Ausdrücke die Lesbarkeit wieder reduzieren.
+
+<source lang="csharp">
+string msg = $"{firstName} {lastName} is {age:D3} year(s) old";
+string msg = $"{firstName} {lastName} is {age:D3} year{(age == 1 ? "" : "s")} old";
+</source>
+
+Die gleichzeitige Verwendung von interpolierten Zeichenketten und ausführlichen Zeichenketten ist möglich.
+
+<source lang="csharp">
+string s = $@"Aktuelle Datei:
+c:\documents\files\{filename}";
+</source>
+
+=== Null-conditional (?. and ?[]) and null-coalescing (??) operators ===
+
+==== Null-conditional / Elvis operator – ?. ====
+Der Operator wird umgangssprachlich ‘Elvis-Operator’ genannt - wenn man genau hinsieht, sieht man ein Paar Augen mit einer Elvis-Locke. 
+Der Operator lässt einen Auf Klassenmitglieder zugreifen, wenn das vorliegende Objekt *keine* Null-Referenz ist. Anderenfalls ist der gesamte Ausdruck null.
+
+<source lang="csharp">
+int? count = people?.Count; // null if people is null
+</source>
+
+Dies entspricht ungefähr, nur dass die Variable people nur einmal ausgewertet wird:
+
+<source lang="csharp">
+int? count = (people != null) ? (int?)people.Count : null;
+</source>
+
+==== Null-conditional operator with index – ?[ ] ====
+
+Es gibt einen weiteren Operator, welcher den Zugriff auf Elemente über einen Index ermöglicht.
+
+<source lang="csharp">
+Person first = people?[0];              // null if people is null
+Type personType = people?[0].GetType(); // null if people is null
+</source>
+
+Die null-conditional Operatoren können auch verkettet werden.
+
+<source lang="csharp">
+int? count = customers?[0].Orders?.Count();
+</source>
+
+==== Null-conditional delegate invocation ====
+Da nicht nur Eigenschaften und Felder so benutzt werden können, sondern auch Methoden, eignet sich dies perfekt, um eventuell vorhandene Event-Listener zu triggern, ohne dies explizit zu prüfen.
+Dieser Check soll eine Thread-sichere Möglichkeit sein, auf Null zu prüfen, da der linksseitige Ausdruck nur einmal ausgewertet wird.
+
+<source lang="csharp">
+PropertyChanged?.Invoke(this, args);
+</source>
+
+Zusammen mit einem weiteren neuen Operator macht dies folgendes möglich:
+
+<source lang="csharp">
+if (myDelegate?.Invoke(args) ?? false) { … } // Will work fine
+</source>
+
+==== Null-coalescing operator – ?? ====
+Dieser Operator ist in Kombination mit dem null-conditional Operator praktisch zu verwenden. Mit ihm lässt sich ein Standardwert zurückgeben oder zuweisen, wenn der Audruck mit Null evaluiert wird.
+
+<source lang="csharp">
+int count = people?.Count ?? 0; // 0 if people is null
+</source>
+
+=== Index initializers ===
+
+Ähnlich zu Objekt-Initialisierern gibt es in C# 6 eine Entsprechung welche Indexierung erlaubt.
+
+Dies hier sollte man bereits kennen:
+
+<source lang="csharp">
+var dic = new Dictionary<int, string>
+{
+    { 1, "one" },
+    { 4, "four" },
+    { 10, "ten" }
+};
+</source>
+
+Nun gibt es noch folgende Möglichkeit:
+
+<source lang="csharp">
+var dic = new Dictionary<int, string>
+{
+    [1] = "one",
+    [4] = "four",
+    [10] = "ten"
+};
+</source>
+
+=== Read-only auto-properties ===
+
+Dies ist eine ziemlich simple Geschichte: Eigenschaften können auch nur einen Getter haben. Diese Eigenschaften können nur im Konstruktor oder über die u.g. Initialisierer gesetzt werden
+
+<source lang="csharp">
+public string FirstName { get; }
+</source>
+
+=== Auto-property initializers ===
+In ganz alten C#-Zeiten gab es nur eine Art Eigenschaften zu implementieren - sehr ausführlich:
+
+<source lang="csharp">
+private string _name = "Joe"; // backing field
+
+public string Name
+{
+    get { return _name; }
+    set { _name = value; }
+}
+</source>
+
+Ein kleiner Fortschritt waren automatisch implementierte Eigenschaften (C# 3). Das Feld wird dabei vom Compiler implizit erzeugt.
+
+<source lang="csharp">
+public string Name { get; set; }
+</source>
+
+Diese konnten nun aber nicht direkt initialisiert werden, weshalb man dies im Kontruktor erledigt.
+
+<source lang="csharp">
+public MyClass()
+{
+    this.Name = "Joe";
+}
+</source>
+
+Mit C# 6 kann man nun direkt Eigenschaften initialisieren:
+
+<source lang="csharp">
+public string Name { get; set; } = "Joe";
+</source>
+
+Folgendes Verhalten ist dabei von Interesse:
+* die Initialisierer setzen das (automatisch erzeugte) Feld direkt, der Setter wird dabei nicht verwendet
+* Die Initialisierer werden in der Reihenfolge ihrer Deklaration ausgeführt (zusammen mit Feld-Initialisierern)
+* '''this''' kann nicht referenziert werden, da die Ausführung vor der Objekterzeugung / vor dem Konstruktor erfolgt
+
+=== Expression-bodied members ===
+
+Anstelle eines Anweisungsblocks können einfache Klassenmethoden (Einzeiler) und ReadOnly-Eigenschaften mit einem Lambda-Ausdruck definiert werden.
+Dies erhöht die Lesbarkeit signifikant. Es ist einfach der Lambda-Pfeil zu nutzen (=>).
+
+<source lang="csharp">
+public class Person
+{
+    public string FirstName { get; set; }
+    public string LastName { get; set; }
+
+    public string FullName => $"{FirstName} {LastName}";
+    public override string ToString() => FullName;
+}
+</source>
+
+Die FullName Eigenschaft hat hier nur einen Getter, auch wenn kein get-Schlüsselwort verwendet wird – dies wird durch die Ausdruckssyntax impliziert.
+(Vorgriff: [[Csharp7#Mehr_Ausdrucksk.C3.B6rpermember_.28expression-bodies_members.29|C# 7 erweitert das]] noch weiter, indem die Getter und Setter einzeln mit einem Ausdruck versehen werden können.)
+
+Das obige Beispiel entspricht diesem Code:
+
+<source lang="csharp">
+public class Person
+{
+    public string FirstName { get; set; }
+    public string LastName { get; set; }
+
+    public string FullName
+    {
+        get
+        {
+            return $"{FirstName} {LastName}";
+        }
+    }
+
+    public override string ToString()
+    {
+        return FullName;
+    }
+}
+</source>
+
+Der Vergleich macht klar, warum die Ausdrücke besser zu lesen sind.
+
+Dies funktioniert auch mit Methoden ohne Rückgabewert (void) oder async-Methoden (Rückgabe Task). Der Ausdruck muss dann ein entsprechender Anweisungsausdruck sein.
+
+<source lang="csharp">
+public void Print() => Console.WriteLine(FullName);
+public async void PrintAsync() => await Task.Run(() => Print());
+</source>
+ 
+Auch Indexer können einen Ausdrucksrumpf haben.
+
+<source lang="csharp">
+public Person this[Guid id] => FindPerson(id);
+</source>
+
+=== Extension methods visible in collection initializers ===
+
+Der simpelste Weg Elemente einer Collection hinzuzufügen, sieht vermutlich so aus:
+
+<source lang="csharp">
+var dic = new Dictionary<int, string>();
+dic.Add(1, "Number 1");
+dic.Add(4, "Number 4" );
+dic.Add(10, "Number 10");
+</source>
+
+Stattdessen liese sich ein Collection-Initialisierer verwenden:
+
+<source lang="csharp">
+var dic = new Dictionary<int, string>
+{
+    { 1, "Number 1" },
+    { 4, "Number 4" },
+    { 10, "Number 10" }
+};
+</source>
+
+Der Compiler transformiert dies weiterhin in entsprechende Add-Methodenaufrufe.
+
+Möchte man die Initialisierung durch eine geeignetere Add-Methode vornehmen, weil - wie im Beispiel - sich Text wiederholt (bessere Gründe sind durchaus vorstellbar), so benötigt man eine Erweiterungsmethode.
+Vor C# war es aber nicht möglich diese mittels Initialisierer zu verwenden.
+
+<source lang="csharp">
+namespace CollectionInitializerExample.Extensions
+{
+    public static class DicExt
+    {
+        public static void Add(this Dictionary<int, string> dic, int no)
+        {
+            dic.Add(no, $"Number {no}");
+        }
+    }
+}
+</source>
+
+Folgendes ist damit nun möglich. Man sieht an der (mangelnden) Lesbarkeit, dass dies nicht das beste Beispiel ist.
+
+<source lang="csharp">
+using CollectionInitializerExample.Extensions
+
+(…)
+var dic = new Dictionary<int, string> { 1, 4, 10 };
+</source>
+
+=== Exception filters ===
+
+Es ist möglich, Exceptions so zu filtern, dass ein Catch-Block nur durchlaufen wird, wenn ein entsprechender Ausdruck wahr ist.
+Hier ein Beispiel:
+
+<source lang="csharp">
+try
+{
+    // do something dangerous 
+}
+catch (Exception e) when (MyFilter(e))
+{
+    // action
+}
+</source>
+
+Die Exception wird gefangen, wenn der Typ der Exception übereinstimmt und der Audruck hinter when wahr ist. Wenngleich das konstruiert aussieht, lassen sich so spezielle Varianten eines Exception-Typs herausfiltern, während andere weiter-'fliegen'.
+
+<source lang="csharp">
+try
+{
+    // ...
+    throw new ArgumentNullException(paramName: "someParam");
+}
+catch (ArgumentNullException e) when (e.ParamName == "differentParam")
+{
+    // Appropriate action
+}
+</source>
+
+Zuvor war alternativ nur möglich, alle Exceptions eines Typs zu fangen, den Kontext mit Bedingungen zu prüfen und gegebenenfalls die Exception weiterzuwerfen. Das obige Beispiel fängt die Exception nicht, sie 'fliegt' einfach weiter.
+
+Akzeptabel ist beispielsweise der Missbrauch des Ausdrucks zur Bewältigung von Seiteneffekten wie Logging im Fehlerfall. Die Exception muss dafür nicht gefangenen werden, um sie zu verarbeiten. Die aufgerufene Methode muss dabei false zurückliefern.
+
+<source lang="csharp">
+private static bool Log(Exception e)
+{
+    // log exception
+    // ...
+
+    return false;
+}
+</source>
+
+<source lang="csharp">
+// In different place
+try
+{
+    // ...
+}
+catch (Exception e) when (Log(e)) { }
+</source>
+
+=== Static using ===
+
+Anstelle alle Klassen eines bestimmten Namensraumes mit einem using zu importieren, lassen sich mit "using static" nur die statischen Methoden einer einzelnen Klasse importieren.
+
+<source lang="csharp">
+using static System.Math;
+
+namespace StaticUsingExample
+{
+    public class Program
+    {
+        public static void Main(string[] args)
+        {
+            double a = 4;
+            double result = Sqrt(a);  // use static method
+        }
+    }
+}
+</source>
+
+Dieses Feature findet vermutlich kaum Anwendung (siehe auch: [https://intellitect.com/mscorelib-classes-that-work-with-using-static-in-c-6-0/ Kompatible Framework-Klassen]). 
+Ein interessanter Effekt ist, dass lediglich Erweiterungsmethoden einer spezifischen Klasse importiert werden können, anstelle aller Erweiterungen eines Namensraumes.
+
+=== Extended async / await support ===
+
+Die mit C# 5 eingeführten Schlüsselwörter async und await waren in Catch- und Finally-Blöcken verboten. Dies wurde mit C# 6 geändert. Sollte im asynchronen Code eine Exception auftreten, ist die aktuelle Exception allerdings verloren und die neue Exception muss von einem weiter außen befindlichen Catch-Block gefangen werden.
+
+<source lang="csharp">
+try
+{
+    await stream.WriteAsync(data, 0, data.Length);
+}
+catch (Exception ex)
+{
+    await LogException(ex);
+}
+</source>
+
+== Links ==
+
+* [https://docs.microsoft.com/de-de/dotnet/csharp/whats-new/csharp-6 Dokumentation bei Microsoft]
+* [https://csharp.today/all-c-6-features-with-short-examples/ Quelle mit Beispielen]
