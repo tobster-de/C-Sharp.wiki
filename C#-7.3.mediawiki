@@ -1,0 +1,12 @@
+[[Category:Csharp|C#73]]
+== Features in C# 7.3 ==
+
+Hier zeigt sich quasi die Politur für die vorangegangenen Änderungen. Sie sind vermutlich wenig für den Alltagsgebrauch nützlich.
+
+=== Ermöglichen von effizienterem sicherem Code (Enabling more efficient safe code) ===
+=== Vorhandene Features besser machen ===
+=== Neue Compileroptionen ===
+
+== Links ==
+
+* [https://docs.microsoft.com/de-de/dotnet/csharp/whats-new/csharp-7-3 Dokumentation bei Microsoft (C# 7.3)]
